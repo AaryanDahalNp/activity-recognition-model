@@ -1,5 +1,0 @@
-# E4a: rotation augmentation. Rerun P3 with the CNN, with and without augmentation,
-# then sweep fixed test-time rotation angles.
-name: e4
-classes: [walking, upstairs, downstairs, sitting, standing]
-model: m3

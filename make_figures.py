@@ -1,6 +1,7 @@
 """Rebuild every figure and table from results/*.json ONLY (never from notebook state).
+    python make_figures.py [--quick]
 
-Outputs: report/figures/*.png and results/tables.md (all reported numbers).
+Outputs: figures/*.png and results/tables.md (all reported numbers).
 Sections whose results are missing (e.g. E3/E4 before MotionSense is downloaded) are skipped.
 """
 from pathlib import Path
@@ -9,16 +10,19 @@ import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from sklearn.metrics import confusion_matrix
 
-from _common import parse
-from har.evaluate import (abstention_curve, bootstrap_ci, ece, mean_scores, paired_bootstrap,
-                          pooled_confusion, seed_std)
-from har.results import load_runs
+import sys
 
-args, cfg = parse("e1")
-RES, FIG = cfg["paths"]["results"], Path(cfg["paths"]["figures"])
+import har
+from har import (CONFIG, abstention_curve, bootstrap_ci, ece, load_runs, mean_scores,
+                 paired_bootstrap, seed_std)
+
+if "--quick" in sys.argv:
+    CONFIG.update(har.QUICK)
+RES, FIG = CONFIG["results_dir"], Path(CONFIG["figures_dir"])
 FIG.mkdir(parents=True, exist_ok=True)
-NB = cfg["eval"]["n_boot"]
+NB = CONFIG["n_boot"]
 COLORS = {"m0": "#9a9a9a", "m1": "#d95f02", "m2": "#7570b3", "m3": "#1b9e77"}   # colour-blind-safe
 LABEL = {"m0": "M0 majority", "m1": "M1 LogReg (56 feats)", "m2": "M2 LogReg (561 feats)", "m3": "M3 1D-CNN"}
 lines = []                                                                       # tables.md content
@@ -62,7 +66,7 @@ def table(title, rows, class_names):
 e1 = {}
 for model in ("m0", "m1", "m2", "m3"):
     for proto in ("p1", "p1_nonoverlap", "p2"):
-        runs = load_runs(RES, exp="e1", model=model, protocol=proto)
+        runs = load_runs(exp="e1", model=model, protocol=proto)
         if runs:
             e1[(model, proto)] = (runs, summarize(runs))
 
@@ -118,7 +122,7 @@ if e1:
         # Pooled confusion matrix (all people, all seeds).
         yt = np.concatenate([r["predictions"]["y_true"] for r in runs])
         yp = np.concatenate([r["predictions"]["y_pred"] for r in runs])
-        cm = pooled_confusion(yt, yp, len(names)); cmn = cm / cm.sum(1, keepdims=True)
+        cm = confusion_matrix(yt, yp, labels=range(len(names))); cmn = cm / cm.sum(1, keepdims=True)
         fig, ax = plt.subplots(figsize=(5, 4.3))
         ax.imshow(cmn, cmap="Blues", vmin=0, vmax=1)
         for i in range(len(names)):
@@ -142,7 +146,7 @@ if e1:
             pr = [r["predictions"] for r in e1[("m3", proto)][0]]
             conf = np.concatenate([p["confidence"] for p in pr])
             cor = np.concatenate([np.array(p["y_true"]) == np.array(p["y_pred"]) for p in pr])
-            e, bins = ece(conf, cor, cfg["eval"]["n_bins"])
+            e, bins = ece(conf, cor, CONFIG["n_bins"])
             wrong = conf[~cor].mean() if (~cor).any() else float("nan")
             out(f"- {PNAME[proto]}: ECE {e:.3f}; mean confidence when wrong {wrong:.3f}; accuracy {cor.mean():.3f}")
             rel.plot([b[0] for b in bins], [b[1] for b in bins], "o-", color=col, label=f"{proto.upper()} (ECE {e:.3f})")
@@ -160,7 +164,7 @@ E3_NAMES = None
 e3 = {}
 for model in ("m0", "m1", "m3"):
     for tag, proto in (("uci5", "p2"), ("ms5", "p2"), ("uci5->ms5", "p3"), ("ms5->uci5", "p3")):
-        runs = load_runs(RES, exp="e3", model=model, data_tag=tag, protocol=proto)
+        runs = load_runs(exp="e3", model=model, data_tag=tag, protocol=proto)
         if runs:
             e3[(model, tag)] = summarize(runs)
             E3_NAMES = runs[0]["class_names"]
@@ -178,7 +182,7 @@ if e3:
 e4 = {}
 for aug in (False, True):
     for tag in ("uci5->ms5", "ms5->uci5"):
-        runs = load_runs(RES, exp="e4", data_tag=tag, aug=aug)
+        runs = load_runs(exp="e4", data_tag=tag, aug=aug)
         if runs:
             e4[(tag, aug)] = runs
 if e4:

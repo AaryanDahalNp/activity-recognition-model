@@ -1,5 +1,0 @@
-# E3: new phone, new placement. Five shared classes only.
-# Within-dataset P2 is the reference; P3 is the cross-dataset score.
-name: e3
-classes: [walking, upstairs, downstairs, sitting, standing]
-models: [m0, m1, m3]

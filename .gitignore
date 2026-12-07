@@ -3,9 +3,10 @@ data/cache/
 results_quick/
 __pycache__/
 .pytest_cache/
-report/figures_quick/
+figures_quick/
 e*_run.log
 notebooks/
 report/REPORT.md
 report/PROJECT_WRITEUP.md
 .DS_Store
+.ipynb_checkpoints/
