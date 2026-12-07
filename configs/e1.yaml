@@ -1,0 +1,6 @@
+# E1: leakage gap. UCI HAR, all six classes, P1 vs P1-nonoverlap vs P2.
+name: e1
+data_tag: uci6
+classes: [walking, upstairs, downstairs, sitting, standing, laying]
+models: [m0, m1, m2, m3]
+protocols: [p1, p1_nonoverlap, p2]

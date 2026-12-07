@@ -1,0 +1,55 @@
+# Shared settings. Every experiment config is merged on top of this file.
+# HYPERPARAMETERS ARE FROZEN: they are the values fixed in the study design and
+# are never tuned per protocol, because the study compares protocols, not tuned models.
+
+paths:
+  raw: data/raw
+  cache: data/cache
+  results: results
+  figures: report/figures
+
+data:
+  window: 128          # samples per window (2.56 s at 50 Hz)
+  step: 64             # 50% overlap, same as UCI HAR
+
+split:
+  n_val_subjects: 3    # training people held out for early stopping
+  p1_test_frac: 0.2
+  p1_val_frac: 0.1
+  p2_folds: null       # null = leave-one-subject-out; an int k = grouped k-fold
+                       # (the allowed fallback if compute is tight; report must say so)
+
+seeds: [0, 1, 2]       # neural models use all; logistic regression uses seeds[:1]
+
+cnn:
+  filters: 64
+  kernel: 5
+  blocks: 3
+  dropout: 0.3
+  lr: 1.0e-3
+  batch_size: 128
+  max_epochs: 50
+  patience: 8
+
+logreg:
+  C: 1.0
+  max_iter: 1000
+
+features:
+  bands_hz: [[0, 2], [2, 5], [5, 25]]   # frequency bands for the energy features
+
+augment:
+  max_angle_deg: 180
+
+eval:
+  n_bins: 15           # ECE bins
+  n_boot: 10000        # bootstrap resamples over subjects
+  test_angles: [0, 30, 60, 90, 120, 150, 180]
+
+# Applied by `--quick`: a tiny smoke run into results_quick/. Never use for reported numbers.
+quick:
+  seeds: [0]
+  cnn: {max_epochs: 4}
+  split: {max_folds: 3}
+  eval: {n_boot: 500}
+  paths: {results: results_quick, figures: report/figures_quick}
